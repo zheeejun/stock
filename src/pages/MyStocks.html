@@ -1,0 +1,186 @@
+<div>
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <Button :disabled="refreshing" @click="refreshPrices">
+      {{ refreshing ? "Refreshing…" : "Refresh Prices" }}
+    </Button>
+    <Button variant="primary" @click="showAddForm = !showAddForm">
+      {{ showAddForm ? "取消" : "+ 新增持股" }}
+    </Button>
+    <span v-if="lastUpdated" class="text-xs text-slate-400">
+      Updated {{ lastUpdated.toLocaleTimeString() }}
+    </span>
+    <span v-if="refreshError" class="text-xs text-red-400">{{
+      refreshError
+    }}</span>
+  </div>
+
+  <!-- Add form -->
+  <div
+    v-if="showAddForm"
+    class="mb-6 flex flex-wrap items-end gap-3 rounded-lg border border-slate-700 bg-slate-900 p-4"
+  >
+    <label class="flex flex-col gap-1 text-xs">
+      股票代號
+      <input
+        v-model="addForm.symbol"
+        class="w-28 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+        placeholder="2330"
+      />
+    </label>
+    <label class="flex flex-col gap-1 text-xs">
+      股票名稱（選填，找不到代號時必填）
+      <input
+        v-model="addForm.name"
+        class="w-40 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+        placeholder="台積電"
+      />
+    </label>
+    <label class="flex flex-col gap-1 text-xs">
+      購買數量
+      <input
+        v-model="addForm.shares"
+        type="number"
+        min="0"
+        class="w-24 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+      />
+    </label>
+    <label class="flex flex-col gap-1 text-xs">
+      購買成本（單位）
+      <input
+        v-model="addForm.cost"
+        type="number"
+        min="0"
+        step="0.01"
+        class="w-28 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+      />
+    </label>
+    <Button variant="primary" :disabled="validating" @click="submitAdd">
+      {{ validating ? "驗證中…" : "新增" }}
+    </Button>
+    <span v-if="addError" class="text-xs text-red-400">{{ addError }}</span>
+  </div>
+
+  <!-- Dashboard -->
+  <div class="mb-6 flex flex-wrap gap-4">
+    <div
+      class="flex min-w-[140px] flex-col rounded-lg border border-slate-700 bg-slate-900 px-5 py-3"
+    >
+      <span class="text-xs opacity-70">Cost</span>
+      <span class="text-lg font-semibold">{{ fmt(totals.costValue) }}</span>
+    </div>
+    <div
+      class="flex min-w-[140px] flex-col rounded-lg border border-slate-700 bg-slate-900 px-5 py-3"
+    >
+      <span class="text-xs opacity-70">Market Value</span>
+      <span class="text-lg font-semibold">{{ fmt(totals.marketValue) }}</span>
+    </div>
+    <div
+      class="flex min-w-[140px] flex-col rounded-lg border border-slate-700 bg-slate-900 px-5 py-3"
+      :class="totals.gain >= 0 ? 'text-emerald-400' : 'text-red-400'"
+    >
+      <span class="text-xs opacity-70">Gain / Loss</span>
+      <span class="text-lg font-semibold"
+        >{{ fmt(totals.gain) }} ({{ fmt(totals.gainPct) }}%)</span
+      >
+    </div>
+    <div
+      class="flex min-w-[140px] flex-col rounded-lg border border-slate-700 bg-slate-900 px-5 py-3"
+    >
+      <span class="text-xs opacity-70">Gain / Loss %</span>
+      <span
+        class="text-lg font-semibold"
+        :class="totals.gain >= 0 ? 'text-emerald-400' : 'text-red-400'"
+        >{{ fmt(totals.gainPct) }}%</span
+      >
+    </div>
+  </div>
+
+  <div class="overflow-x-auto rounded-lg border border-slate-700">
+    <table class="w-full table-fixed border-collapse text-xs sm:text-sm min-w-[900px]">
+      <colgroup>
+        <col style="width: 8%" />
+        <col style="width: 14%" />
+        <col style="width: 7%" />
+        <col style="width: 7%" />
+        <col style="width: 7%" />
+        <col style="width: 8%" />
+        <col style="width: 6%" />
+        <col style="width: 7%" />
+        <col style="width: 8%" />
+        <col style="width: 9%" />
+        <col style="width: 10%" />
+        <col style="width: 9%" />
+      </colgroup>
+      <thead>
+        <tr class="bg-slate-900">
+          <th class="border-b border-slate-700 px-2 py-2 text-left">代號</th>
+          <th class="border-b border-slate-700 px-2 py-2 text-left">股票名稱</th>
+          <th class="border-b border-slate-700 px-2 py-2 text-right">股數</th>
+          <th class="border-b border-slate-700 px-2 py-2 text-right">成本</th>
+          <th class="border-b border-slate-700 px-2 py-2 text-right">現價</th>
+          <th class="border-b border-slate-700 px-2 py-2 text-right">殖利率(%)</th>
+          <th class="border-b border-slate-700 px-2 py-2 text-right">EPS</th>
+          <th class="border-b border-slate-700 px-2 py-2 text-right">本益比</th>
+          <th class="border-b border-slate-700 px-2 py-2 text-right">股價淨值比</th>
+          <th class="border-b border-slate-700 px-2 py-2 text-right">市值</th>
+          <th class="border-b border-slate-700 px-2 py-2 text-right">損益</th>
+          <th class="border-b border-slate-700 px-2 py-2 text-right">操作</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800">
+        <tr v-for="r in rows" :key="r.symbol" class="border-b border-slate-800">
+          <td class="truncate px-2 py-2 text-left">{{ r.symbol }}</td>
+          <td class="truncate px-2 py-2 text-left">{{ r.name }}</td>
+          <template v-if="editingSymbol === r.symbol">
+            <td class="px-2 py-2 text-right">
+              <input
+                v-model="editForm.shares"
+                type="number"
+                class="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-right text-slate-100"
+              />
+            </td>
+            <td class="px-2 py-2 text-right">
+              <input
+                v-model="editForm.cost"
+                type="number"
+                step="0.01"
+                class="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-right text-slate-100"
+              />
+            </td>
+          </template>
+          <template v-else>
+            <td class="px-2 py-2 text-right">{{ fmt(r.shares) }}</td>
+            <td class="px-2 py-2 text-right">{{ fmt(r.cost) }}</td>
+          </template>
+          <td class="px-2 py-2 text-right">{{ fmt(r.price) }}</td>
+          <td class="px-2 py-2 text-right">{{ fmt(r.yield) }}</td>
+          <td class="px-2 py-2 text-right">{{ fmt(r.eps) }}</td>
+          <td class="px-2 py-2 text-right">{{ r.pe ? fmt(r.pe) : "-" }}</td>
+          <td class="px-2 py-2 text-right">{{ r.pb ? fmt(r.pb) : "-" }}</td>
+          <td class="px-2 py-2 text-right">{{ fmt(r.marketValue) }}</td>
+          <td
+            class="px-2 py-2 text-right"
+            :class="r.gain >= 0 ? 'text-emerald-400' : 'text-red-400'"
+          >
+            {{ fmt(r.gain) }} ({{ fmt(r.gainPct) }}%)
+          </td>
+          <td class="whitespace-nowrap px-2 py-2 text-right">
+            <template v-if="editingSymbol === r.symbol">
+              <Button variant="link" class="mr-2" @click="saveEdit(r.symbol)">儲存</Button>
+              <Button variant="link" @click="cancelEdit">取消</Button>
+            </template>
+            <template v-else-if="confirmingSymbol === r.symbol">
+              <span class="mr-2 text-xs text-red-400">確認刪除?</span>
+              <Button variant="link-danger" class="mr-2" @click="doDelete(r.symbol)">確認</Button>
+              <Button variant="link" @click="confirmingSymbol = null">取消</Button>
+            </template>
+            <template v-else>
+              <Button variant="link" class="mr-2" @click="startEdit(r)">編輯</Button>
+              <Button variant="link-danger" @click="confirmDelete(r.symbol)">刪除</Button>
+            </template>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

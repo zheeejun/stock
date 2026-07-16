@@ -1,0 +1,56 @@
+<div>
+  <div class="mb-5 flex flex-wrap items-end gap-6">
+    <label class="flex flex-col gap-1 text-xs">
+      Min Yield %
+      <input
+        type="number"
+        step="0.1"
+        v-model.number="minYield"
+        class="w-24 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+      />
+    </label>
+    <label class="flex flex-col gap-1 text-xs">
+      Min EPS
+      <input
+        type="number"
+        step="0.01"
+        v-model.number="minEps"
+        class="w-24 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+      />
+    </label>
+    <Button @click="resetFilters">重置篩選</Button>
+  </div>
+
+  <div v-if="rows.length" class="overflow-x-auto rounded-lg border border-slate-700">
+    <table class="w-full table-fixed border-collapse text-xs sm:text-sm min-w-[560px]">
+      <colgroup>
+        <col style="width: 14%" />
+        <col style="width: 32%" />
+        <col style="width: 18%" />
+        <col style="width: 18%" />
+        <col style="width: 18%" />
+      </colgroup>
+      <thead>
+        <tr class="bg-slate-900">
+          <th class="border-b border-slate-700 px-2 py-2 text-left">代號</th>
+          <th class="border-b border-slate-700 px-2 py-2 text-left">股票名稱</th>
+          <th class="border-b border-slate-700 px-2 py-2 text-right">Price</th>
+          <th class="border-b border-slate-700 px-2 py-2 text-right">Yield %</th>
+          <th class="border-b border-slate-700 px-2 py-2 text-right">EPS</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800">
+        <tr v-for="r in rows" :key="r.symbol" class="border-b border-slate-800">
+          <td class="truncate px-2 py-2 text-left">{{ r.symbol }}</td>
+          <td class="truncate px-2 py-2 text-left">{{ r.name }}</td>
+          <td class="px-2 py-2 text-right">{{ fmt(r.price) }}</td>
+          <td class="px-2 py-2 text-right">{{ fmt(r.yield) }}%</td>
+          <td class="px-2 py-2 text-right">{{ fmt(r.eps) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p v-else class="opacity-60">
+    No stocks match this filter. Edit values on the "My Stocks" tab or lower the thresholds.
+  </p>
+</div>

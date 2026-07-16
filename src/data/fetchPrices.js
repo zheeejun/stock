@@ -1,8 +1,7 @@
-// Taiwan-listed tickers need a .TW suffix for Yahoo Finance; US tickers are used as-is.
-const TW_SYMBOLS = new Set(['0050', '00878', '1104', '2002', '2303', '2317', '2330', '2882', '2885', '2887', '3163'])
-
+// Taiwan-listed tickers are all-digit codes (e.g. 2330, 00878) and need a
+// .TW suffix for Yahoo Finance; US tickers (letters) are used as-is.
 function toYahooSymbol(symbol) {
-  return TW_SYMBOLS.has(symbol) ? `${symbol}.TW` : symbol
+  return /^\d+$/.test(symbol) ? `${symbol}.TW` : symbol
 }
 
 async function fetchOne(symbol) {

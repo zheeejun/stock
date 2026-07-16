@@ -46,8 +46,8 @@ function fmt(n) {
       <table class="w-full border-collapse text-sm">
         <thead>
           <tr>
-            <th class="border-b border-slate-700 px-2 py-2 text-left">Symbol</th>
-            <th class="border-b border-slate-700 px-2 py-2 text-left">Name</th>
+            <th class="border-b border-slate-700 px-2 py-2 text-left">代號</th>
+            <th class="border-b border-slate-700 px-2 py-2 text-left">股票名稱</th>
             <th class="border-b border-slate-700 px-2 py-2 text-right">Price</th>
             <th class="border-b border-slate-700 px-2 py-2 text-right">Yield %</th>
             <th class="border-b border-slate-700 px-2 py-2 text-right">EPS</th>
